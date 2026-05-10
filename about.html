@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Research Dev: Parallax Architecture Deep Dive</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f1115;
+      --bg-panel: #1a1d24;
+      --text-main: #c9d1d9;
+      --text-heading: #ffffff;
+      --accent: #58a6ff;
+      --accent-glow: rgba(88, 166, 255, 0.4);
+      --code-bg: #0d1117;
+      --border: #30363d;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 0;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    
+    header {
+      background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(15,17,21,1) 100%);
+      padding: 6rem 2rem 4rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+    
+    .header-glow {
+      position: absolute;
+      top: -50%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 800px;
+      height: 100%;
+      background: radial-gradient(circle, var(--accent-glow) 0%, rgba(0,0,0,0) 70%);
+      z-index: 0;
+      pointer-events: none;
+    }
+    
+    h1 {
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--text-heading);
+      margin-bottom: 1rem;
+      position: relative;
+      z-index: 1;
+      letter-spacing: -0.05em;
+    }
+    
+    .subtitle {
+      font-size: 1.25rem;
+      color: var(--accent);
+      font-weight: 400;
+      position: relative;
+      z-index: 1;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .back-btn {
+      position: absolute;
+      top: 2rem;
+      left: 2rem;
+      color: var(--text-main);
+      text-decoration: none;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: rgba(255,255,255,0.05);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+      z-index: 10;
+    }
+    
+    .back-btn:hover {
+      background: rgba(255,255,255,0.1);
+      color: var(--text-heading);
+    }
+    
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 4rem 2rem;
+    }
+    
+    section {
+      margin-bottom: 5rem;
+      background: var(--bg-panel);
+      padding: 3rem;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    
+    h2 {
+      font-size: 2rem;
+      color: var(--text-heading);
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    h3 {
+      font-size: 1.5rem;
+      color: var(--text-heading);
+      margin: 2rem 0 1rem;
+    }
+    
+    p {
+      margin-bottom: 1.5rem;
+      font-size: 1.1rem;
+    }
+    
+    ul {
+      margin-bottom: 1.5rem;
+      padding-left: 1.5rem;
+      font-size: 1.1rem;
+    }
+    
+    li {
+      margin-bottom: 0.5rem;
+    }
+    
+    .highlight {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    
+    .code-block {
+      background: var(--code-bg);
+      padding: 1.5rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      border: 1px solid var(--border);
+      margin: 2rem 0;
+      color: #e6edf3;
+    }
+    
+    .keyword { color: #ff7b72; }
+    .type { color: #ff7b72; }
+    .function { color: #d2a8ff; }
+    .string { color: #a5d6ff; }
+    .comment { color: #8b949e; font-style: italic; }
+    
+    .math-panel {
+      background: rgba(88, 166, 255, 0.05);
+      border-left: 4px solid var(--accent);
+      padding: 1.5rem;
+      margin: 2rem 0;
+      border-radius: 0 8px 8px 0;
+    }
+    
+    .math-formula {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.2rem;
+      color: var(--accent);
+      text-align: center;
+      margin: 1rem 0;
+      font-weight: bold;
+    }
+    
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-glow"></div>
+    <a href="index.html" class="back-btn">← Back to Visualizer</a>
+    <h1>Parallax Architecture Deep Dive</h1>
+    <div class="subtitle">A complete technical breakdown of the True Inward Parallax Occlusion Mapping Engine built from scratch.</div>
+  </header>
+
+  <main>
+    <section>
+      <h2>High-Level Overview</h2>
+      <p><strong>Parallax Occlusion Mapping (POM)</strong> is an advanced rendering technique used to create the illusion of deep, complex 3D geometry on a flat polygon. Instead of physically displacing millions of vertices (which is incredibly slow), POM uses a heightmap and a custom <em>raymarching</em> pixel shader to mathematically simulate light entering the surface and hitting internal structures.</p>
+      <p>Our implementation takes this to the next level. We built a custom <strong>Dual-Engine Architecture</strong> that natively understands curved surfaces (Spheres, Cylinders) versus flat surfaces (Planes, Cubes), dynamically fixing the mathematical distortions that break standard POM techniques in AAA games.</p>
+    </section>
+
+    <section>
+      <h2>1. Procedural Texture Generation</h2>
+      <p>Before any 3D math occurs, we need data. Instead of loading static images, the engine dynamically generates infinite, non-repeating brick textures directly in memory using the HTML5 Canvas API.</p>
+      <ul>
+        <li><strong>Base Grid:</strong> We generate a standard masonry brick pattern with configurable rows and columns.</li>
+        <li><strong>Mortar Depth:</strong> A <code>Heightmap</code> canvas creates the depth data. The bricks are pure white (Height = 1.0, meaning the very top surface), and the mortar is pure black (Height = 0.0, meaning deep inside the wall).</li>
+        <li><strong>Procedural Noise:</strong> We layer high-frequency grain and low-frequency cloud noise over both the Diffuse (Color) and Height canvases to give the bricks organic, physical weathering.</li>
+      </ul>
+      <p>These generated canvases are converted into <code>THREE.CanvasTexture</code> objects and fed directly into the shader uniforms.</p>
+    </section>
+
+    <section>
+      <h2>2. The Raymarching Core</h2>
+      <p>The core illusion happens in the Fragment Shader. For every pixel rendered on screen, we simulate a camera ray entering the 3D object.</p>
+      
+      <h3>Tangent Space</h3>
+      <p>To keep the math fast, we convert the camera's view direction into <strong>Tangent Space</strong>. In Tangent Space, the surface of the object is treated as a perfectly flat floor at <code>Z = 0</code>, and the ray traces downward into the depth map.</p>
+      
+      <h3>Linear Stepping</h3>
+      <p>We divide the physical depth of the mortar into distinct "layers" (e.g., 64 steps). The ray steps downward layer by layer. At each step, it samples the heightmap texture. If the depth of the ray is deeper than the value in the heightmap, we register a <strong>Hit</strong>!</p>
+      
+      <div class="code-block">
+<span class="comment">// Linear Raymarching Loop</span>
+<span class="keyword">while</span>(currentLayerDepth &lt; <span class="string">1.0</span>) {
+    currentTexCoords -= deltaTexCoords;
+    currentLayerDepth += layerDepth;
+    
+    <span class="type">float</span> depthMapValue = <span class="string">1.0</span> - <span class="function">texture2D</span>(uHeightMap, currentTexCoords).r;
+    <span class="keyword">if</span>(currentLayerDepth &gt;= depthMapValue) {
+        hit = <span class="keyword">true</span>;
+        <span class="keyword">break</span>;
+    }
+}
+      </div>
+
+      <h3>Binary Search Refinement</h3>
+      <p>Linear stepping causes visible "stair-stepping" artifacts. To fix this without destroying performance, once we find a hit, we step <em>backwards</em> by half a step. We then perform 8 iterations of a <strong>Binary Search</strong>, halving our step size each time, to hone in on the absolute exact intersection point down to sub-pixel accuracy.</p>
+    </section>
+
+    <section>
+      <h2>3. Bulletproof Dynamic UV Scaling</h2>
+      <p>A massive problem with POM on warped geometry (like the poles of a Sphere) is that standard UV coordinates get squeezed together. If the texture is physically squeezed, the Parallax Ray (which assumes square textures) moves too fast, resulting in violently smeared, stretched bricks.</p>
+      <p>We solved this by abandoning the static JavaScript UV Scale and measuring the <strong>true physical stretch</strong> of the texture at every single pixel using Screen-Space Derivatives!</p>
+      
+      <div class="math-panel">
+        <p>By measuring the rate of change of the World Position relative to the rate of change of the UV coordinates, we can calculate the exact physical size of the texture tile in world space:</p>
+        <div class="math-formula">
+          det = dFdx(U).s * dFdy(V).t - dFdy(V).s * dFdx(U).t<br>
+          T_dyn = (dFdx(Pos) * dFdy(V).t - dFdy(Pos) * dFdx(U).t) / det
+        </div>
+      </div>
+      
+      <p>We wrap this in a division-by-zero safeguard. The resulting <code>dynamicUvScale</code> guarantees perfectly crisp parallax depth, regardless of how badly warped the base 3D model is.</p>
+    </section>
+
+    <section>
+      <h2>4. True Ray-Exit Silhouette Clipping (The Holy Grail)</h2>
+      <p>Standard Parallax Occlusion breaks completely at the edges (silhouettes) of curved objects. Because the raymarching happens in Tangent Space (which thinks the surface is an infinite flat plane), rays that hit the edge of a cylinder at a shallow angle travel horizontally for a massive distance. Eventually, because the texture wraps, they hit a brick and render it—stretching fake bricks violently around the curve of the object.</p>
+      
+      <p>We solved this by physically tracking the ray in world units and comparing it against the curvature of the macro geometry.</p>
+      
+      <div class="math-panel">
+        <p>The maximum physical distance a ray can travel through a cylinder or sphere before popping out the other side is exactly:</p>
+        <div class="math-formula">
+          Max Physical Travel = 2.0 * Radius * viewDir.z
+        </div>
+      </div>
+      
+      <p>If the Parallax ray hits a brick in Tangent Space, we calculate the physical length it traveled to get there. <strong>If the length traveled is greater than the Maximum Physical Travel, it proves the ray hit a fake, infinitely-repeating Tangent Space brick floating in the air outside the real object.</strong> We immediately <code>discard</code> the pixel!</p>
+      
+      <p>This guarantees absolutely flawless, jagged 3D silhouettes on cylinders and spheres with zero stretching and zero geometry inflation.</p>
+    </section>
+
+    <section>
+      <h2>5. Cylinder Cap Detection</h2>
+      <p>A Cylinder geometry is a mixture of a curved side and flat caps. Treating the flat cap as curved breaks the math.</p>
+      <p>We intercept the <strong>Local Geometric Normal</strong> in the Vertex Shader and pass it to the Fragment Shader. The fragment shader detects if <code>normal.y == 1.0</code>. If it is, it dynamically switches from the Curvature Ray-Exit math to standard Flat-Plane UV edge clipping, perfectly slicing the 90-degree corners of the cylinder without any code duplication!</p>
+    </section>
+
+    <section>
+      <h2>6. AAA Self-Shadowing & Horizon Occlusion</h2>
+      <p>To make the bricks look photorealistic, they cast shadows on themselves. We cast a secondary ray from the hit point towards the Light Source. If this shadow ray hits another brick, the pixel is drawn dark.</p>
+      
+      <ul>
+        <li><strong>Soft Shadows:</strong> Using Inigo Quilez mathematics, we measure <em>how close</em> the shadow ray gets to a surface without hitting it. The closer it gets, the darker the shadow (creating beautiful soft penumbras).</li>
+        <li><strong>IGN Dithering:</strong> We offset the starting point of the shadow ray by Interleaved Gradient Noise (a sub-pixel static pattern). This completely destroys the ugly "banding" artifacts typical in raymarching.</li>
+      </ul>
+      
+      <h3>The Terminator Artifact Fix</h3>
+      <p>At the edge of the cylinder where the light fades into shadow, a harsh, bright line appeared on the peaks of the bricks. This happened because the brick peaks tilted towards the sun, bypassing the cylinder's macro shadow cutoff.</p>
+      <p>We fixed this with <strong>Horizon Occlusion</strong>. By extracting the Macro Surface Z-Normal (<code>L.z</code>), we apply a smooth fade (<code>smoothstep</code>) to the light intensity as the overall object curves away from the sun. The bricks gracefully fade into darkness, perfectly resolving the artifact.</p>
+    </section>
+
+  </main>
+
+</body>
+</html>
